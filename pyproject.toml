@@ -3,7 +3,7 @@ requires = ["setuptools>=77", "packaging>=24.2"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "bench-audit"
+name = "benchlint"
 dynamic = ["version"]
 description = "Offline data-contract and evaluation-sensitivity audits for tabular regression datasets."
 readme = "README.md"
