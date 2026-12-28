@@ -3,9 +3,9 @@
 Offline audits to run on a tabular regression dataset before modeling, and on a prediction table before trusting a leaderboard. It reads CSV/TSV files (optionally `.gz`), treats every column as an opaque ID or a number, makes no network calls and trains nothing. The only runtime dependency is NumPy.
 
 ```bash
-pip install git+https://github.com/MatFaye/bench-audit.git   # Python 3.10+
-# or from a local clone:
-pip install .
+pip install bench-audit  # from PyPI; Python 3.10+
+# or from source in this directory:
+# pip install .
 bench-audit --help
 ```
 
@@ -121,10 +121,10 @@ audit_contract(read_table("data.csv"), "y", "source", "item", **legacy_contract_
 
 ### Replay the candidate sets in lab Table 2
 
-With a local [lab checkout](https://github.com/MatFaye/lab) beside this repository, run from the repository root after installing the package. Set `LAB` to the checkout root if it lives elsewhere.
+With a local [lab checkout](https://github.com/MatFaye/lab) beside this repository, run from `bench-audit-mvp/` after installing the package. Set `LAB` to the checkout root if it lives elsewhere.
 
 ```bash
-LAB=../lab
+LAB=../../lab
 python examples/replay_lab_panel.py "$LAB/methods/multi-source-regression/stage5_eval/unblinded_out/stage5_oof_predictions.csv.gz"
 ```
 
@@ -169,9 +169,3 @@ pip install -e ".[test,typecheck]"
 pytest
 mypy
 ```
-
-## Related paper and archive
-
-`bench-audit` is the standalone, domain-agnostic CLI companion to the reproducibility archive [`MatFaye/lab`](https://github.com/MatFaye/lab) (Zenodo Concept DOI: [`10.5281/zenodo.25621488`](https://doi.org/10.5281/zenodo.25621488)) for:
-
-> Bowen Liu & Deyou Tang, *When Do Benchmark Rankings Survive Scrutiny? Identifiability, Leakage, and Estimand Sensitivity in Multi-Source siRNA Potency Prediction*.

@@ -24,7 +24,7 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/MatFaye/bench-audit"
 Repository = "https://github.com/MatFaye/bench-audit"
-Issues = "https://github.com/MatFaye/bench-audit/issues"
+"Companion Paper & Archive" = "https://github.com/MatFaye/lab"
 
 [project.optional-dependencies]
 test = ["pytest>=7.4", "setuptools>=77", "packaging>=24.2"]
