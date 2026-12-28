@@ -3,7 +3,7 @@
 Offline audits to run on a tabular regression dataset before modeling, and on a prediction table before trusting a leaderboard. It reads CSV/TSV files (optionally `.gz`), treats every column as an opaque ID or a number, makes no network calls and trains nothing. The only runtime dependency is NumPy.
 
 ```bash
-pip install bench-audit  # from PyPI; Python 3.10+
+pip install benchlint  # from PyPI; Python 3.10+ (installs `bench-audit` CLI)
 # or from source in this directory:
 # pip install .
 bench-audit --help
