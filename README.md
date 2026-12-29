@@ -1,23 +1,36 @@
 # bench-audit
 
-Offline audits to run on a tabular regression dataset before modeling, and on a prediction table before trusting a leaderboard. It reads CSV/TSV files (optionally `.gz`), treats every column as an opaque ID or a number, makes no network calls and trains nothing. The only runtime dependency is NumPy.
+**Check a tabular regression benchmark before training and test a leaderboard with predictions you already have.** Use this offline tool when sources, groups or repeated items make a row average hard to interpret. It reads CSV/TSV (including `.gz`), treats IDs as opaque strings and needs only NumPy at runtime. It never trains models or uploads data.
+
+| Question | Command | What you get |
+| --- | --- | --- |
+| Which sources share comparable conditions in the design? | `design` | Components, anchor budget, cycles and cut edges under an additive design |
+| Which groups dominate the score? | `leverage` | Weight shares and a group-size leverage cap |
+| Which pairs change order under different weightings? | `rankings` | Descriptive MAE and MedAE ranks, reversals and group influence |
+| Where do labels or items violate a declared rule? | `contract` | Range flags and shared items for inspection |
+
+Install the [**benchlint** distribution](https://pypi.org/project/benchlint/0.1.0/) on Python 3.10+. It provides the **bench-audit** command and the **bench_audit** Python package.
 
 ```bash
-pip install benchlint  # from PyPI; Python 3.10+ (installs `bench-audit` CLI)
-# or from source in this directory:
-# pip install .
+python -m pip install benchlint==0.1.0
 bench-audit --help
 ```
 
+**Start with the [executed Track 1 notebook](examples/replay_lab_audit.ipynb)** for a worked example using 1,494,624 frozen predictions. The [companion paper and study repository](https://github.com/MatFaye/lab), *When Do Benchmark Rankings Survive Scrutiny?*, provide the siRNA-specific preprocessing, split-roster checks and prespecified statistical decisions. The [v1.2.2 study archive](https://doi.org/10.5281/zenodo.25652557) predates this example. For current replay files use the linked GitHub repository.
+
+Use bench-audit to diagnose a claim. A reversal in point estimates alone cannot establish statistical superiority. A connected graph alone cannot show that assays are biologically comparable.
+
 ## Commands
 
-### `design`: are the sources comparable at all?
+### `design`: which source contrasts are estimable?
 
 ```bash
 bench-audit design data.csv --source-col source --cond-col condition --require-connected
 ```
 
 Each distinct (source, condition) pair is one edge of a bipartite graph. The report gives connected components `K`, isolated sources, the minimum anchor budget `K - 1`, the cycle rank `q = E - |I| - |J| + K`, cut edges, and effective resistance between sources in each component.
+
+A connected tree has `K=1` and `q=0`. All source contrasts are estimable in the additive model, but no cycle is available to test non-additivity. Connecting components requires feasible cross-component cells.
 
 Repeated rows do not add edges. They, or `--count-col`, set the edge's conductance, so more observations mean lower resistance. Leverage is conductance times resistance and equals 1 exactly on cut edges. Numerical resistance is skipped for a component with more than 2000 vertices on its smaller side, and the source-by-source summary for one with more than 2000 sources; the graph counts are always exact.
 
@@ -57,7 +70,9 @@ bench-audit rankings preds.csv --model-col model --group-col group \
     --y-true-col y --y-pred-col yhat --seed-col seed --fail-on-rank-flip
 ```
 
-Reports MAE and MedAE averaged over rows and over groups (and over `--cluster-col` units), every pair of models whose order reverses, and the three groups whose removal moves each group-macro MAE contrast most. A tie under one weighting is not a reversal. The gap between the two MAE averages is decomposed exactly as `row - macro = Cov(n_g, m_g) / mean(n_g)`.
+Reports MAE and MedAE averaged over rows and over groups (and over `--cluster-col` units), order reversals relative to row weighting, and the three groups whose removal moves each group-macro MAE contrast most. A tie under one weighting is not a reversal. The gap between the two MAE averages is decomposed exactly as `row - macro = Cov(n_g, m_g) / mean(n_g)`.
+
+Each item in `rank_flips` identifies a model pair, a metric (`mae` or `medae`) and an alternative weighting (`versus`). The reference is always row weighting. For a count of distinct MAE pairs, filter by metric and deduplicate the two model IDs. For the direct group-versus-cluster comparison, compare the two reported orders separately.
 
 With `--seed-col`, each seed is scored separately and the scores are averaged. Every model and seed must have the same number of rows in every group (and cluster); anything else is an input error. Targets that differ between models only add an entry to `warnings`, so check it.
 
@@ -121,14 +136,16 @@ audit_contract(read_table("data.csv"), "y", "source", "item", **legacy_contract_
 
 ### Replay the candidate sets in lab Table 2
 
-With a local [lab checkout](https://github.com/MatFaye/lab) beside this repository, run from `bench-audit-mvp/` after installing the package. Set `LAB` to the checkout root if it lives elsewhere.
+With a local [lab checkout](https://github.com/MatFaye/lab) beside this repository, run from the bench-audit root after installing the package. Set `LAB` to the checkout root if it lives elsewhere.
 
 ```bash
-LAB=../../lab
+LAB=../lab
 python examples/replay_lab_panel.py "$LAB/methods/multi-source-regression/stage5_eval/unblinded_out/stage5_oof_predictions.csv.gz"
 ```
 
-The example verifies the input digest (lab manifest L2), selects `s5_leave_family`, and checks the original mean losses in both candidate sets. The adapter alone retains **all** models on the track. Use the scheduled five for Table 2.
+For the step-by-step version, open [replay_lab_audit.ipynb](examples/replay_lab_audit.ipynb) in a Jupyter kernel with `benchlint==0.1.0`. It also checks the adjacent `sap_unblinded_analysis.json` (L4). Set `BENCH_AUDIT_OOF` to an absolute predictions path if needed. No raw corpora are needed.
+
+The script verifies the input digest (lab manifest L2), selects `s5_leave_family`, and checks the original mean losses in both candidate sets. The adapter alone retains **all** models on the track. Use the scheduled five for Table 2.
 
 | Candidates | M1 Equal-Family rank | Equal-Row | Equal-Cluster |
 | --- | ---: | ---: | ---: |
@@ -136,6 +153,10 @@ The example verifies the input digest (lab manifest L2), selects `s5_leave_famil
 | Same five plus B0, B1, B2 (one run each) | 6 | 5 | 1 |
 
 All 15 original MAEs stay fixed. Adding candidates can change rank numbers while preserving every contrast among the original five. This example checks descriptive ranks. Use `make replay-oof` in lab for outer-roster alignment and the two locked statistical decisions. The adapter drops row IDs after its duplicate checks, so matching group counts alone cannot certify row pairing.
+
+**What changes?** In the original five-model panel, 5 of 10 pairs reverse under at least one of the three MAE weightings. Four of these involve M1. Only B4 versus M3 changes among the other six pairs. Adding B0–B2 gives 14 of 28 distinct reversing pairs, six involving M1. These are descriptive results for the original parser.
+
+The eight-model notebook shows two different totals of 28. The API reports 20 MAE and 8 MedAE records relative to rows. Comparing all three pairs of MAE weightings gives 10 family–row, 10 row–cluster and 8 family–cluster events. There are no ties here, so each unstable pair contributes two events to this second total.
 
 ## Checking a real `K=2, q=8` design
 
