@@ -16,7 +16,7 @@ python -m pip install benchlint==0.1.0
 bench-audit --help
 ```
 
-**Start with the [executed Track 1 notebook](examples/replay_lab_audit.ipynb)** for a worked example using 1,494,624 frozen predictions. The [companion paper and study repository](https://github.com/MatFaye/lab), *When Do Benchmark Rankings Survive Scrutiny?*, provide the siRNA-specific preprocessing, split-roster checks and prespecified statistical decisions. The [v1.2.2 study archive](https://doi.org/10.5281/zenodo.25652557) predates this example. For current replay files use the linked GitHub repository.
+**Start with the [executed Track 1 notebook](examples/replay_lab_audit.ipynb)** for a worked example using 1,494,624 frozen predictions. The [companion paper](https://doi.org/10.64898/2026.12.30.777652), *When Do Benchmark Rankings Survive Scrutiny?* (bioRxiv v1, posted December 31, 2026; not peer reviewed), and the [study repository](https://github.com/MatFaye/lab) describe the siRNA-specific preprocessing, split-roster checks and prespecified statistical decisions. The [Arm C dataset v1](https://doi.org/10.5281/zenodo.25760333) contains the retrospective row-level predictions and split manifest; it is distinct from the historical Track 1 example here. The [v1.2.2 study archive](https://doi.org/10.5281/zenodo.25652557) predates this example. For current replay files use the linked GitHub repository.
 
 Use bench-audit to diagnose a claim. A reversal in point estimates alone cannot establish statistical superiority. A connected graph alone cannot show that assays are biologically comparable.
 
@@ -190,3 +190,9 @@ pip install -e ".[test,typecheck]"
 pytest
 mypy
 ```
+
+## Companion paper citation
+
+Liu, B., & Tang, D. (2026). *When Do Benchmark Rankings Survive Scrutiny? Identifiability, Leakage, and Estimand Sensitivity in Multi-Source siRNA Potency Prediction*. bioRxiv [Preprint]. https://doi.org/10.64898/2026.12.30.777652
+
+For software use, also record the `benchlint` package version and repository commit. The study software archive and Arm C dataset retain their own DOIs; the bioRxiv DOI identifies the paper, not the package release.
